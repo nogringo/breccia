@@ -1,0 +1,1 @@
+An API to serv nostr relays and blossom servers infos
