@@ -6,6 +6,7 @@ import 'package:nostr_api/check_relays_online.dart';
 import 'package:nostr_api/fetch_new_events.dart';
 import 'package:nostr_api/get_all_relays.dart';
 import 'package:nostr_api/no_event_verifier.dart';
+import 'package:nostr_api/publish_online_relays.dart';
 import 'package:sembast/sembast_io.dart';
 import 'package:sembast_cache_manager/sembast_cache_manager.dart';
 
@@ -57,6 +58,12 @@ void main() async {
     timeout: Duration(seconds: checkTimeoutSeconds),
   );
   print('Online relays: ${onlineRelays.length}');
+
+  await publishOnlineRelays(
+    ndk: ndk,
+    onlineRelays: onlineRelays,
+    publishRelays: sourceRelays,
+  );
 
   await ndk.destroy();
   await db.close();
