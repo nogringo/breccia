@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY . .
 RUN dart pub get
-RUN dart compile exe bin/publish_online_relays.dart -o bin/publish_online_relays
+RUN dart compile exe bin/breccia.dart -o bin/breccia
 
 FROM debian:bookworm-slim
 
@@ -15,11 +15,11 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-COPY --from=build /app/bin/publish_online_relays /app/bin/publish_online_relays
+COPY --from=build /app/bin/breccia /app/bin/breccia
 COPY .env.example /app/.env.example
 
 # Create cron job to run every hour
-RUN echo "0 * * * * cd /app && /app/bin/publish_online_relays >> /var/log/nostr_publish.log 2>&1" > /etc/cron.d/nostr-publish \
+RUN echo "0 * * * * cd /app && /app/bin/breccia >> /var/log/nostr_publish.log 2>&1" > /etc/cron.d/nostr-publish \
     && chmod 0644 /etc/cron.d/nostr-publish \
     && crontab /etc/cron.d/nostr-publish \
     && touch /var/log/nostr_publish.log
