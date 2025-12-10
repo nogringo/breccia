@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:ndk/ndk.dart';
 import 'package:nip77/nip77.dart';
 import 'package:shelf/shelf.dart';
@@ -54,6 +56,7 @@ class NostrApi {
     final router = Router();
 
     router.get('/relays', _getRelays);
+    router.get('/relays/online', _getOnlineRelays);
 
     return router;
   }
@@ -155,12 +158,71 @@ class NostrApi {
 
   Future<Response> _getRelays(Request request) async {
     final relays = await _relayStore.getAllRelays();
+    relays.sort((a, b) => b.userCount.compareTo(a.userCount));
 
-    final relayList = relays.map((r) => r.toMap()).toList();
+    final relayList = relays.map((r) => r.url).toList();
 
     return Response.ok(
-      jsonEncode({'relays': relayList}),
+      jsonEncode(relayList),
       headers: {'Content-Type': 'application/json'},
     );
+  }
+
+  Future<Response> _getOnlineRelays(Request request) async {
+    final relays = await _relayStore.getOnlineRelays();
+    relays.sort((a, b) => b.userCount.compareTo(a.userCount));
+
+    final relayList = relays.map((r) => r.url).toList();
+
+    return Response.ok(
+      jsonEncode(relayList),
+      headers: {'Content-Type': 'application/json'},
+    );
+  }
+
+  Future<bool> checkRelayOnline(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      final socket = await WebSocket.connect(uri.toString())
+          .timeout(const Duration(seconds: 10));
+      await socket.close();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<void> checkAllRelays() async {
+    final relays = await _relayStore.getAllRelays();
+    print('Checking ${relays.length} relays (batch size: 50)...');
+
+    const batchSize = 50;
+    var checked = 0;
+
+    for (var i = 0; i < relays.length; i += batchSize) {
+      final batch = relays.skip(i).take(batchSize).toList();
+      print('Processing batch ${i ~/ batchSize + 1}...');
+
+      final futures = batch.map((relay) async {
+        final online = await checkRelayOnline(relay.url);
+        await _relayStore.updateRelayStatus(relay.url, online);
+        checked++;
+        print('[$checked/${relays.length}] ${relay.url} - ${online ? 'ONLINE' : 'OFFLINE'}');
+      });
+
+      await Future.wait(futures);
+    }
+
+    final onlineCount = (await _relayStore.getOnlineRelays()).length;
+    print('Check complete. Online relays: $onlineCount / ${relays.length}');
+  }
+
+  void startRelayChecker() {
+    final intervalMinutes = int.tryParse(_env['CHECK_INTERVAL'] ?? '5') ?? 5;
+    print('Starting relay checker (every $intervalMinutes minutes)');
+
+    Timer.periodic(Duration(minutes: intervalMinutes), (_) async {
+      await checkAllRelays();
+    });
   }
 }

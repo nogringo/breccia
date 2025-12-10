@@ -18,10 +18,6 @@ void main() async {
 
   final api = NostrApi(env, eventStore, relayStore);
 
-  print('Syncing events...');
-  await api.syncEvents(filter: {'kinds': [10002]});
-  print('Sync complete');
-
   final handler = const Pipeline()
       .addMiddleware(logRequests())
       .addHandler(api.router.call);
@@ -30,4 +26,12 @@ void main() async {
 
   print('Server running on http://${server.address.host}:${server.port}');
   print('GET /relays - Returns list of online Nostr relays');
+
+  // Run sync and checks in background
+  api.syncEvents(filter: {'kinds': [10002]}).then((_) {
+    print('Sync complete');
+    api.checkAllRelays().then((_) {
+      api.startRelayChecker();
+    });
+  });
 }
