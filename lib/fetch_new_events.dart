@@ -4,6 +4,7 @@ import 'package:nip77/nip77.dart';
 Future<void> fetchNewEvents({
   required Ndk ndk,
   required List<String> sourceRelays,
+  int batchSize = 500,
 }) async {
   for (var relay in sourceRelays) {
     final localEvents = await ndk.config.cache.loadEvents(kinds: [10002]);
@@ -19,8 +20,6 @@ Future<void> fetchNewEvents({
     );
 
     await client.disconnect();
-
-    final batchSize = 500;
 
     print("Need ${syncResult.needIds.length} events");
     for (var i = 0; i < syncResult.needIds.length / batchSize; i++) {

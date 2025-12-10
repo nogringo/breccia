@@ -65,31 +65,37 @@ class RelayStore {
   Future<void> updateRelayStatus(String url, bool online) async {
     final existing = await getRelay(url);
     if (existing != null) {
-      await saveRelay(RelayInfo(
-        url: url,
-        online: online,
-        userCount: existing.userCount,
-        lastUpdated: DateTime.now(),
-      ));
+      await saveRelay(
+        RelayInfo(
+          url: url,
+          online: online,
+          userCount: existing.userCount,
+          lastUpdated: DateTime.now(),
+        ),
+      );
     }
   }
 
   Future<void> incrementUserCount(String url) async {
     final existing = await getRelay(url);
     if (existing != null) {
-      await saveRelay(RelayInfo(
-        url: url,
-        online: existing.online,
-        userCount: existing.userCount + 1,
-        lastUpdated: DateTime.now(),
-      ));
+      await saveRelay(
+        RelayInfo(
+          url: url,
+          online: existing.online,
+          userCount: existing.userCount + 1,
+          lastUpdated: DateTime.now(),
+        ),
+      );
     } else {
-      await saveRelay(RelayInfo(
-        url: url,
-        online: true,
-        userCount: 1,
-        lastUpdated: DateTime.now(),
-      ));
+      await saveRelay(
+        RelayInfo(
+          url: url,
+          online: true,
+          userCount: 1,
+          lastUpdated: DateTime.now(),
+        ),
+      );
     }
   }
 

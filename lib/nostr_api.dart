@@ -15,7 +15,11 @@ class NostrApi {
 
   List<String> get _storageRelays {
     final relays = _env['STORAGE_RELAYS'] ?? '';
-    return relays.split(',').where((r) => r.isNotEmpty).map((r) => r.trim()).toList();
+    return relays
+        .split(',')
+        .where((r) => r.isNotEmpty)
+        .map((r) => r.trim())
+        .toList();
   }
 
   String normalizeRelayUrl(String url) {
@@ -84,11 +88,13 @@ class NostrApi {
     final fetchedEvents = <Map<String, dynamic>>[];
 
     if (allNeedIds.isNotEmpty) {
-      final ndk = Ndk(NdkConfig(
-        eventVerifier: Bip340EventVerifier(),
-        cache: MemCacheManager(),
-        bootstrapRelays: _storageRelays,
-      ));
+      final ndk = Ndk(
+        NdkConfig(
+          eventVerifier: Bip340EventVerifier(),
+          cache: MemCacheManager(),
+          bootstrapRelays: _storageRelays,
+        ),
+      );
 
       final idsList = allNeedIds.toList();
       const batchSize = 500;
@@ -98,9 +104,7 @@ class NostrApi {
         print('Fetching batch ${i ~/ batchSize + 1} (${batch.length} IDs)...');
 
         try {
-          final response = ndk.requests.query(
-            filters: [Filter(ids: batch)],
-          );
+          final response = ndk.requests.query(filters: [Filter(ids: batch)]);
 
           await for (final event in response.stream.timeout(
             const Duration(seconds: 30),
@@ -129,7 +133,10 @@ class NostrApi {
         if (kind == 10002) {
           final tags = event['tags'] as List;
           for (final tag in tags) {
-            if (tag is List && tag.isNotEmpty && tag[0] == 'r' && tag.length > 1) {
+            if (tag is List &&
+                tag.isNotEmpty &&
+                tag[0] == 'r' &&
+                tag.length > 1) {
               final relayUrl = normalizeRelayUrl(tag[1] as String);
               await _relayStore.incrementUserCount(relayUrl);
             }
@@ -147,8 +154,9 @@ class NostrApi {
   Future<bool> checkRelayOnline(String url) async {
     try {
       final uri = Uri.parse(url);
-      final socket = await WebSocket.connect(uri.toString())
-          .timeout(const Duration(seconds: 10));
+      final socket = await WebSocket.connect(
+        uri.toString(),
+      ).timeout(const Duration(seconds: 10));
       await socket.close();
       return true;
     } catch (e) {
@@ -171,7 +179,9 @@ class NostrApi {
         final online = await checkRelayOnline(relay.url);
         await _relayStore.updateRelayStatus(relay.url, online);
         checked++;
-        print('[$checked/${relays.length}] ${relay.url} - ${online ? 'ONLINE' : 'OFFLINE'}');
+        print(
+          '[$checked/${relays.length}] ${relay.url} - ${online ? 'ONLINE' : 'OFFLINE'}',
+        );
       });
 
       await Future.wait(futures);
