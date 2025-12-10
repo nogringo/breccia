@@ -1,0 +1,7 @@
+services:
+  nostr-publish:
+    build: .
+    volumes:
+      - ./data.db:/app/data.db
+      - ./.env:/app/.env:ro
+    restart: unless-stopped
