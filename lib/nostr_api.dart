@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'package:ndk/ndk.dart';
 import 'package:nip77/nip77.dart';
-import 'package:shelf/shelf.dart';
-import 'package:shelf_router/shelf_router.dart';
 import 'package:dotenv/dotenv.dart';
 import 'package:nostr_api/models/event_store.dart';
 import 'package:nostr_api/models/relay_store.dart';
@@ -50,15 +47,6 @@ class NostrApi {
     } catch (e) {
       return url.trim();
     }
-  }
-
-  Router get router {
-    final router = Router();
-
-    router.get('/relays', _getRelays);
-    router.get('/relays/online', _getOnlineRelays);
-
-    return router;
   }
 
   Future<List<Map<String, dynamic>>> syncEvents({
@@ -154,30 +142,6 @@ class NostrApi {
     }
 
     return fetchedEvents;
-  }
-
-  Future<Response> _getRelays(Request request) async {
-    final relays = await _relayStore.getAllRelays();
-    relays.sort((a, b) => b.userCount.compareTo(a.userCount));
-
-    final relayList = relays.map((r) => r.url).toList();
-
-    return Response.ok(
-      jsonEncode(relayList),
-      headers: {'Content-Type': 'application/json'},
-    );
-  }
-
-  Future<Response> _getOnlineRelays(Request request) async {
-    final relays = await _relayStore.getOnlineRelays();
-    relays.sort((a, b) => b.userCount.compareTo(a.userCount));
-
-    final relayList = relays.map((r) => r.url).toList();
-
-    return Response.ok(
-      jsonEncode(relayList),
-      headers: {'Content-Type': 'application/json'},
-    );
   }
 
   Future<bool> checkRelayOnline(String url) async {

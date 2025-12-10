@@ -1,37 +1,43 @@
-import 'dart:io';
-import 'package:shelf/shelf.dart';
-import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:dotenv/dotenv.dart';
+import 'package:ndk/ndk.dart' hide Nip19;
+import 'package:ndk/shared/nips/nip01/bip340.dart';
+import 'package:nip19/nip19.dart';
+import 'package:nostr_api/fetch_new_events.dart';
+import 'package:nostr_api/get_all_relays.dart';
+import 'package:nostr_api/no_event_verifier.dart';
 import 'package:sembast/sembast_io.dart';
-import 'package:nostr_api/nostr_api.dart';
-import 'package:nostr_api/models/event_store.dart';
-import 'package:nostr_api/models/relay_store.dart';
+import 'package:sembast_cache_manager/sembast_cache_manager.dart';
 
 void main() async {
   final env = DotEnv()..load();
 
-  final port = int.tryParse(env['API_PORT'] ?? '8080') ?? 8080;
+  final nsec = env.getOrElse(
+    "NSEC",
+    () => "nsec1fm26005z8kclvu0xckhuqq2amqtp5kqtdjmsmc8ug0rureyclf5qc6v9pe",
+  );
+
+  final sourceRelays = env
+      .getOrElse(
+        "SOURCE_RELAYS",
+        () => "wss://nostr-01.uid.ovh,wss://nostr-02.uid.ovh",
+      )
+      .split(",");
 
   final db = await databaseFactoryIo.openDatabase('data.db');
-  final eventStore = EventStore(db);
-  final relayStore = RelayStore(db);
 
-  final api = NostrApi(env, eventStore, relayStore);
+  final ndk = Ndk(
+    NdkConfig(eventVerifier: NoEventVerifier(), cache: SembastCacheManager(db)),
+  );
 
-  final handler = const Pipeline()
-      .addMiddleware(logRequests())
-      .addHandler(api.router.call);
+  final privateKey = Nip19.nsecToHex(nsec);
+  final publicKey = Bip340.getPublicKey(privateKey);
+  ndk.accounts.loginPrivateKey(pubkey: publicKey, privkey: privateKey);
 
-  final server = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
+  await fetchNewEvents(ndk: ndk, sourceRelays: sourceRelays);
 
-  print('Server running on http://${server.address.host}:${server.port}');
-  print('GET /relays - Returns list of online Nostr relays');
+  final allRelays = await getAllRelays(ndk: ndk);
+  print(allRelays.length);
 
-  // Run sync and checks in background
-  api.syncEvents(filter: {'kinds': [10002]}).then((_) {
-    print('Sync complete');
-    api.checkAllRelays().then((_) {
-      api.startRelayChecker();
-    });
-  });
+  await ndk.destroy();
+  await db.close();
 }
