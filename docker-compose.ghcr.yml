@@ -1,0 +1,7 @@
+services:
+  breccia:
+    image: ghcr.io/nogringo/breccia:main
+    volumes:
+      - ./data.db:/app/data.db
+      - ./.env:/app/.env:ro
+    restart: unless-stopped

@@ -1,5 +1,5 @@
 services:
-  nostr-publish:
+  breccia:
     build: .
     volumes:
       - ./data.db:/app/data.db

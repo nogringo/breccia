@@ -38,7 +38,7 @@ dart pub get
 dart run bin/breccia.dart
 ```
 
-### Docker
+### Docker (local build)
 
 ```bash
 # Build and run
@@ -48,15 +48,17 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-The Docker container runs the script every hour via cron.
-
-### Docker (from GitHub Container Registry)
+### Docker (GitHub Container Registry)
 
 ```bash
-docker pull ghcr.io/nogringo/breccia:main
+# Run with docker compose
+docker compose -f docker-compose.ghcr.yml up -d
 
-docker run -v ./data.db:/app/data.db -v ./.env:/app/.env:ro ghcr.io/nogringo/breccia:main
+# View logs
+docker compose -f docker-compose.ghcr.yml logs -f
 ```
+
+The Docker container runs the script every hour via cron.
 
 ## Output
 
